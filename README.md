@@ -1,5 +1,7 @@
 # mira-connect
 
+**Alpha until 30 November 2026.**
+
 Submit a job and fetch its status from server-side Python 3, PHP 8.1+ with HTTPS streams, or Node.js 20+. Copy [mira_connect.py](mira_connect.py), [MiraConnect.php](MiraConnect.php), or [mira-connect.mjs](mira-connect.mjs) into your application.
 
 Configure your hub’s URLs and your token on the application server.
