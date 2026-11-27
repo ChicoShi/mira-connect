@@ -1,7 +1,7 @@
 """Server-side client for the Mira hub."""
 import json
 import re
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 
 
@@ -11,12 +11,15 @@ class _NoRedirect(HTTPRedirectHandler):
 
 
 class MiraConnect:
-    def __init__(self, submit_url, status_template, token):
+    def __init__(self, submit_url, status_template, token, encoding="json"):
         self._hub_origin = self._origin(submit_url)
         if self._origin(status_template) != self._hub_origin:
             raise ValueError("Endpoints must use the same hub origin")
         self.submit_url = submit_url
         self.status_template = status_template
+        if encoding not in ("json", "form"):
+            raise ValueError("Unknown encoding")
+        self.encoding = encoding
         self.token = token
         self.opener = build_opener(_NoRedirect())
 
@@ -36,7 +39,11 @@ class MiraConnect:
             raise ValueError("Endpoints must use the same hub origin")
         headers = {"Authorization": "Bearer " + self.token, "Accept": "application/json"}
         data = None
-        if body is not None:
+        if self.encoding == "form":
+            fields = {} if body is None else {**body, "args": json.dumps(body["args"], allow_nan=False)}
+            data = urlencode(fields).encode()
+            headers["Content-Type"] = "application/x-www-form-urlencoded"
+        elif body is not None:
             headers["Content-Type"] = "application/json"
             data = json.dumps(body, allow_nan=False).encode()
         with self.opener.open(Request(url, data=data, headers=headers), timeout=30) as response:

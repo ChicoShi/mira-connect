@@ -2,7 +2,10 @@
 export class MiraConnect {
   #token;
   #hubOrigin;
-  constructor(submitUrl, statusTemplate, token) {
+  #encoding;
+  constructor(submitUrl, statusTemplate, token, encoding = 'json') {
+    if (!['json', 'form'].includes(encoding)) throw new Error('Unknown encoding');
+    this.#encoding = encoding;
     this.#hubOrigin = new URL(submitUrl).origin;
     if (new URL(statusTemplate).origin !== this.#hubOrigin) throw new Error('Endpoints must use the same hub origin');
     this.submitUrl = submitUrl;
@@ -16,9 +19,15 @@ export class MiraConnect {
     const local = target.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(target.hostname);
     if (target.protocol !== 'https:' && !local) throw new Error('HTTPS required');
     const headers = { Authorization: 'Bearer ' + this.#token, Accept: 'application/json' };
-    if (body) headers['Content-Type'] = 'application/json';
+    let payload;
+    if (this.#encoding === 'form') {
+      payload = new URLSearchParams(body ? {...body, args: JSON.stringify(body.args)} : {});
+    } else if (body) {
+      headers['Content-Type'] = 'application/json';
+      payload = JSON.stringify(body);
+    }
     const response = await fetch(target, {
-      headers, method: body ? 'POST' : 'GET', body: JSON.stringify(body),
+      headers, method: payload === undefined ? 'GET' : 'POST', body: payload,
       redirect: 'error', signal: AbortSignal.timeout(30000)
     });
     if (!response.ok) throw Object.assign(new Error('HTTP ' + response.status), {status: response.status});

@@ -14,6 +14,8 @@ Configure your hub’s URLs and your token on the application server.
 
 Both endpoints use HTTPS. Keep the token in your server environment. Both URLs must share the same scheme, hostname and port. The sink uses its own worker key.
 
+The examples select `form` for the PyGDO alpha. Submission sends URL-encoded fields with JSON inside `args`. Status uses an empty POST. Both calls authenticate with the Bearer header. Omitting the fourth constructor argument keeps JSON submission and GET status.
+
 Run one example from the client file’s directory. Each submits an example action, then reads the current status once. For a pending job, call `status` again with the same ID. The hub defines the available actions and response fields.
 
 **Retries.** Choose and save a fresh ID for each job (ASCII letters, digits, underscores, hyphens). If submission times out, look up that ID. For a retry, send the same ID, action and arguments. If the hub reports a terminal timeout (`failed`), the alpha contract closes that job without a charge. To run it again, submit a new ID. The examples use the fixed ID `demo-1` so rerunning one illustrates a retry.
@@ -25,7 +27,7 @@ python3 - <<'PY'
 import os
 from mira_connect import MiraConnect
 
-client = MiraConnect(os.environ["MIRA_SUBMIT_URL"], os.environ["MIRA_STATUS_URL"], os.environ["MIRA_TOKEN"])
+client = MiraConnect(os.environ["MIRA_SUBMIT_URL"], os.environ["MIRA_STATUS_URL"], os.environ["MIRA_TOKEN"], "form")
 client.submit("demo-1", "explain", {"turbine_id": 10})
 print(client.status("demo-1"))
 PY
@@ -38,7 +40,7 @@ php <<'PHP'
 <?php
 require 'MiraConnect.php';
 
-$client = new MiraConnect(getenv('MIRA_SUBMIT_URL'), getenv('MIRA_STATUS_URL'), getenv('MIRA_TOKEN'));
+$client = new MiraConnect(getenv('MIRA_SUBMIT_URL'), getenv('MIRA_STATUS_URL'), getenv('MIRA_TOKEN'), 'form');
 $client->submit('demo-1', 'explain', ['turbine_id' => 10]);
 print_r($client->status('demo-1'));
 PHP
@@ -51,7 +53,7 @@ node --input-type=module <<'JS'
 import { MiraConnect } from './mira-connect.mjs';
 
 const { MIRA_SUBMIT_URL, MIRA_STATUS_URL, MIRA_TOKEN } = process.env;
-const client = new MiraConnect(MIRA_SUBMIT_URL, MIRA_STATUS_URL, MIRA_TOKEN);
+const client = new MiraConnect(MIRA_SUBMIT_URL, MIRA_STATUS_URL, MIRA_TOKEN, 'form');
 await client.submit('demo-1', 'explain', { turbine_id: 10 });
 console.log(await client.status('demo-1'));
 JS
@@ -59,4 +61,4 @@ JS
 
 ## Local test
 
-Run `python3 test_contract.py` with all three runtimes installed. It verifies submission and status against a loopback server. The live hub must pass JSON request bodies and the Authorization header through to PyGDO. Live verification is pending.
+Run `python3 test_contract.py` with all three runtimes installed. It verifies submission and status against a loopback server. The local fixture exercises both encodings. An authenticated run of these clients against the live hub is pending.

@@ -5,8 +5,10 @@ final class MiraConnect {
     public function __construct(
         private string $submitUrl,
         private string $statusTemplate,
-        private string $token
+        private string $token,
+        private string $encoding = 'json'
     ) {
+        if (!in_array($encoding, ['json', 'form'], true)) throw new InvalidArgumentException('Unknown encoding');
         if (self::origin($submitUrl) !== self::origin($statusTemplate)) {
             throw new InvalidArgumentException('Endpoints must use the same hub origin');
         }
@@ -25,7 +27,12 @@ final class MiraConnect {
         if (strpbrk($this->token, "\r\n") !== false) throw new InvalidArgumentException('Invalid token');
         $headers = ['Authorization: Bearer ' . $this->token, 'Accept: application/json'];
         $options = ['method' => 'GET', 'follow_location' => 0, 'timeout' => 30, 'ignore_errors' => true];
-        if ($body !== null) {
+        if ($this->encoding === 'form') {
+            if ($body !== null) $body['args'] = json_encode($body['args'], JSON_THROW_ON_ERROR);
+            $headers[] = 'Content-Type: application/x-www-form-urlencoded';
+            $options['method'] = 'POST';
+            $options['content'] = http_build_query($body ?? []);
+        } elseif ($body !== null) {
             $headers[] = 'Content-Type: application/json';
             $options['method'] = 'POST';
             $options['content'] = json_encode($body, JSON_THROW_ON_ERROR);

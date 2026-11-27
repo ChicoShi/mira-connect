@@ -4,6 +4,7 @@ import os
 import secrets
 import subprocess
 import threading
+from urllib.parse import parse_qsl
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 token = secrets.token_hex()
@@ -19,7 +20,15 @@ class HubFixture(BaseHTTPRequestHandler):
 
     def respond(self):
         length = int(self.headers.get("Content-Length", 0))
-        body = json.loads(self.rfile.read(length)) if length else None
+        raw = self.rfile.read(length)
+        if self.server.encoding == "form":
+            assert self.headers.get_content_type() == "application/x-www-form-urlencoded"
+            fields = dict(parse_qsl(raw.decode(), strict_parsing=True))
+            if fields:
+                fields["args"] = json.loads(fields["args"])
+            body = fields or None
+        else:
+            body = json.loads(raw) if raw else None
         seen.append((self.command, self.path, self.headers.get("Authorization") == "Bearer " + token, body))
         code, data = self.server.reply
         self.send_response(code)
@@ -36,7 +45,7 @@ import json, os
 from urllib.error import HTTPError
 from mira_connect import MiraConnect
 url = os.environ['URL']
-client = MiraConnect(url+'/hub.submit.json', os.environ['STATUS_URL'], os.environ['TOKEN'])
+client = MiraConnect(url+'/hub.submit.json', os.environ['STATUS_URL'], os.environ['TOKEN'], os.environ['ENCODING'])
 try:
     result = client.submit('demo-1', 'explain', {'turbine_id': 10}) if os.environ['OP']=='submit' else client.status('demo-1')
 except HTTPError as e:
@@ -46,7 +55,7 @@ print(json.dumps(result))
     "PHP": ["php", "-r", """
 require 'MiraConnect.php';
 $url = getenv('URL');
-$client = new MiraConnect($url.'/hub.submit.json', getenv('STATUS_URL'), getenv('TOKEN'));
+$client = new MiraConnect($url.'/hub.submit.json', getenv('STATUS_URL'), getenv('TOKEN'), getenv('ENCODING'));
 try {
     $result = getenv('OP') === 'submit' ? $client->submit('demo-1', 'explain', ['turbine_id'=>10]) : $client->status('demo-1');
 } catch (RuntimeException $e) { $result = $e->getCode(); }
@@ -55,7 +64,7 @@ echo json_encode($result);
     "Node": ["node", "--input-type=module", "-e", """
 import {MiraConnect} from './mira-connect.mjs';
 const url = process.env.URL;
-const client = new MiraConnect(url+'/hub.submit.json', process.env.STATUS_URL, process.env.TOKEN);
+const client = new MiraConnect(url+'/hub.submit.json', process.env.STATUS_URL, process.env.TOKEN, process.env.ENCODING);
 try {
     const result = process.env.OP === 'submit' ? await client.submit('demo-1','explain',{turbine_id:10}) : await client.status('demo-1');
     console.log(JSON.stringify(result));
@@ -73,20 +82,22 @@ cases = [
 ]
 try:
     for name, command in drivers.items():
-        for op, code, data in cases:
-            seen.clear()
-            server.reply = code, data
-            env = dict(os.environ, URL=url, STATUS_URL=url+"/hub.status.{id}.json", TOKEN=token, OP=op, PYTHONDONTWRITEBYTECODE="1")
-            output = subprocess.check_output(command, env=env, timeout=35)
-            assert json.loads(output) == (data if code < 400 else code)
-            expected = ("POST", "/hub.submit.json", True, payload) if op == "submit" else ("GET", "/hub.status.demo-1.json", True, None)
-            assert seen == [expected]
+        for encoding in ("json", "form"):
+            server.encoding = encoding
+            for op, code, data in cases:
+                seen.clear()
+                server.reply = code, data
+                env = dict(os.environ, ENCODING=encoding, URL=url, STATUS_URL=url+"/hub.status.{id}.json", TOKEN=token, OP=op, PYTHONDONTWRITEBYTECODE="1")
+                output = subprocess.check_output(command, env=env, timeout=35)
+                assert json.loads(output) == (data if code < 400 else code)
+                expected = ("POST", "/hub.submit.json", True, payload) if op == "submit" else ("POST" if encoding == "form" else "GET", "/hub.status.demo-1.json", True, None)
+                assert seen == [expected]
         seen.clear()
         env["STATUS_URL"] = f"http://localhost:{server.server_port}/hub.status.{{id}}.json"
         mismatch = subprocess.run(command, env=env, capture_output=True, timeout=10)
         assert mismatch.returncode and b"same hub origin" in mismatch.stderr and not seen
         print(f"{name}: different hub rejected before sending a request")
-        print(f"{name}: {len(cases)} contract responses passed")
+        print(f"{name}: {2 * len(cases)} contract responses passed")
 finally:
     server.shutdown()
     server.server_close()
