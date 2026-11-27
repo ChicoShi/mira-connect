@@ -1,16 +1,20 @@
 # mira-connect
 
-Submit a job and fetch its status from server-side Python 3, PHP 8.1+ with HTTPS streams, or Node.js 20+. Copy the client file for your language.
+Submit a job and fetch its status from server-side Python 3, PHP 8.1+ with HTTPS streams, or Node.js 20+. Copy [mira_connect.py](mira_connect.py), [MiraConnect.php](MiraConnect.php), or [mira-connect.mjs](mira-connect.mjs) into your application.
 
-Set these environment variables on your server:
+Configure your hub’s URLs and your token on the application server.
 
 | Variable | Value |
 | --- | --- |
-| `MIRA_SUBMIT_URL` | HTTPS endpoint for submitting jobs |
-| `MIRA_STATUS_URL` | HTTPS status URL containing the placeholder `{id}` |
+| `MIRA_SUBMIT_URL` | Trusted hub URL for POST requests |
+| `MIRA_STATUS_URL` | Trusted hub URL for GET requests containing the placeholder `{id}` |
 | `MIRA_TOKEN` | Your generated `UID-APIKEY`. The client sends it in the Bearer header. |
 
-Run one example from the client file’s directory. Use a fresh request ID for each new job. To retry a submission, reuse its ID, action and arguments. IDs accept letters, digits, underscores and hyphens. Status returns the current JSON response.
+Both endpoints use HTTPS. Keep the token in your server environment. The client sends it to both configured URLs.
+
+Run one example from the client file’s directory. Each submits an example action, then reads the current status once. For a pending job, call `status` again with the same ID. The hub defines the available actions and response fields.
+
+**Retries.** Choose and save a fresh ID for each job (ASCII letters, digits, underscores, hyphens). If submission times out, look up that ID. For a retry, send the same ID, action and arguments. The examples use the fixed ID `demo-1` so rerunning one illustrates a retry.
 
 ### Python
 
