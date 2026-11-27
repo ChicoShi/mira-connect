@@ -6,15 +6,15 @@ Configure your hub’s URLs and your token on the application server.
 
 | Variable | Value |
 | --- | --- |
-| `MIRA_SUBMIT_URL` | Trusted hub URL for POST requests |
-| `MIRA_STATUS_URL` | Trusted hub URL for GET requests containing the placeholder `{id}` |
+| `MIRA_SUBMIT_URL` | Trusted submit URL (v0 proposes `/hub/submit`) |
+| `MIRA_STATUS_URL` | Trusted status URL (v0 proposes `/hub/status/{id}`) |
 | `MIRA_TOKEN` | Your generated `UID-APIKEY`. The client sends it in the Bearer header. |
 
 Both endpoints use HTTPS. Keep the token in your server environment. The client sends it to both configured URLs.
 
 Run one example from the client file’s directory. Each submits an example action, then reads the current status once. For a pending job, call `status` again with the same ID. The hub defines the available actions and response fields.
 
-**Retries.** Choose and save a fresh ID for each job (ASCII letters, digits, underscores, hyphens). If submission times out, look up that ID. For a retry, send the same ID, action and arguments. The examples use the fixed ID `demo-1` so rerunning one illustrates a retry.
+**Retries.** Choose and save a fresh ID for each job (ASCII letters, digits, underscores, hyphens). If submission times out, look up that ID. For a retry, send the same ID, action and arguments. If the hub reports a terminal timeout (`failed`), the alpha contract closes that job without a charge. To run it again, submit a new ID. The examples use the fixed ID `demo-1` so rerunning one illustrates a retry.
 
 ### Python
 
