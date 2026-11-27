@@ -1,4 +1,4 @@
-"""Server-side client for a Mira sink."""
+"""Server-side client for the Mira hub."""
 import json
 import re
 from urllib.parse import urlsplit
@@ -12,17 +12,28 @@ class _NoRedirect(HTTPRedirectHandler):
 
 class MiraConnect:
     def __init__(self, submit_url, status_template, token):
+        self._hub_origin = self._origin(submit_url)
+        if self._origin(status_template) != self._hub_origin:
+            raise ValueError("Endpoints must use the same hub origin")
         self.submit_url = submit_url
         self.status_template = status_template
         self.token = token
         self.opener = build_opener(_NoRedirect())
 
-    def _request(self, url, body=None):
+    @staticmethod
+    def _origin(url):
         parts = urlsplit(url)
         if parts.scheme != "https" and not (
             parts.scheme == "http" and parts.hostname in ("localhost", "127.0.0.1")
         ):
             raise ValueError("HTTPS required")
+        if not parts.hostname or parts.username is not None or parts.password is not None:
+            raise ValueError("Invalid hub URL")
+        return parts.scheme, parts.hostname, parts.port if parts.port is not None else (443 if parts.scheme == "https" else 80)
+
+    def _request(self, url, body=None):
+        if self._origin(url) != self._hub_origin:
+            raise ValueError("Endpoints must use the same hub origin")
         headers = {"Authorization": "Bearer " + self.token, "Accept": "application/json"}
         data = None
         if body is not None:

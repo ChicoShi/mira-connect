@@ -6,12 +6,22 @@ final class MiraConnect {
         private string $submitUrl,
         private string $statusTemplate,
         private string $token
-    ) {}
+    ) {
+        if (self::origin($submitUrl) !== self::origin($statusTemplate)) {
+            throw new InvalidArgumentException('Endpoints must use the same hub origin');
+        }
+    }
 
-    private function request(string $url, ?array $body = null): mixed {
+    private static function origin(string $url): array {
         $parts = parse_url($url);
         $local = ($parts['scheme'] ?? '') === 'http' && in_array($parts['host'] ?? '', ['localhost', '127.0.0.1'], true);
         if (($parts['scheme'] ?? '') !== 'https' && !$local) throw new InvalidArgumentException('HTTPS required');
+        if (empty($parts['host']) || isset($parts['user']) || isset($parts['pass'])) throw new InvalidArgumentException('Invalid hub URL');
+        return [$parts['scheme'], strtolower($parts['host']), $parts['port'] ?? ($local ? 80 : 443)];
+    }
+
+    private function request(string $url, ?array $body = null): mixed {
+        if (self::origin($url) !== self::origin($this->submitUrl)) throw new InvalidArgumentException('Invalid hub URL');
         if (strpbrk($this->token, "\r\n") !== false) throw new InvalidArgumentException('Invalid token');
         $headers = ['Authorization: Bearer ' . $this->token, 'Accept: application/json'];
         $options = ['method' => 'GET', 'follow_location' => 0, 'timeout' => 30, 'ignore_errors' => true];

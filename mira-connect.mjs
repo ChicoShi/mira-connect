@@ -1,7 +1,10 @@
 // Node.js server-side client.
 export class MiraConnect {
   #token;
+  #hubOrigin;
   constructor(submitUrl, statusTemplate, token) {
+    this.#hubOrigin = new URL(submitUrl).origin;
+    if (new URL(statusTemplate).origin !== this.#hubOrigin) throw new Error('Endpoints must use the same hub origin');
     this.submitUrl = submitUrl;
     this.statusTemplate = statusTemplate;
     this.#token = token;
@@ -9,6 +12,7 @@ export class MiraConnect {
 
   async request(url, body) {
     const target = new URL(url);
+    if (target.origin !== this.#hubOrigin || target.username || target.password) throw new Error('Invalid hub URL');
     const local = target.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(target.hostname);
     if (target.protocol !== 'https:' && !local) throw new Error('HTTPS required');
     const headers = { Authorization: 'Bearer ' + this.#token, Accept: 'application/json' };

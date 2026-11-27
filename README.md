@@ -12,7 +12,7 @@ Configure your hub’s URLs and your token on the application server.
 | `MIRA_STATUS_URL` | Trusted status URL (v0 proposes `/hub/status/{id}`) |
 | `MIRA_TOKEN` | Your generated `UID-APIKEY`. The client sends it in the Bearer header. |
 
-Both endpoints use HTTPS. Keep the token in your server environment. The client sends it to both configured URLs.
+Both endpoints use HTTPS. Keep the token in your server environment. Both URLs must share the same scheme, hostname and port. The sink uses its own worker key.
 
 Run one example from the client file’s directory. Each submits an example action, then reads the current status once. For a pending job, call `status` again with the same ID. The hub defines the available actions and response fields.
 
