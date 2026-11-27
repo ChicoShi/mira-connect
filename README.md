@@ -8,8 +8,8 @@ Configure your hub’s URLs and your token on the application server.
 
 | Variable | Value |
 | --- | --- |
-| `MIRA_SUBMIT_URL` | Trusted submit URL (v0 proposes `/hub/submit`) |
-| `MIRA_STATUS_URL` | Trusted status URL (v0 proposes `/hub/status/{id}`) |
+| `MIRA_SUBMIT_URL` | Hub URL ending in `/hub.submit.json` |
+| `MIRA_STATUS_URL` | Hub URL ending in `/hub.status.{id}.json` |
 | `MIRA_TOKEN` | Your generated `UID-APIKEY`. The client sends it in the Bearer header. |
 
 Both endpoints use HTTPS. Keep the token in your server environment. Both URLs must share the same scheme, hostname and port. The sink uses its own worker key.
@@ -59,4 +59,4 @@ JS
 
 ## Local test
 
-Run `python3 test_contract.py` with all three runtimes installed. It verifies submission and status against a loopback server. Live hub routes are pending confirmation.
+Run `python3 test_contract.py` with all three runtimes installed. It verifies submission and status against a loopback server. The live hub must pass JSON request bodies and the Authorization header through to PyGDO. Live verification is pending.

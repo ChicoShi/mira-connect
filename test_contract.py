@@ -36,7 +36,7 @@ import json, os
 from urllib.error import HTTPError
 from mira_connect import MiraConnect
 url = os.environ['URL']
-client = MiraConnect(url+'/submit', os.environ['STATUS_URL'], os.environ['TOKEN'])
+client = MiraConnect(url+'/hub.submit.json', os.environ['STATUS_URL'], os.environ['TOKEN'])
 try:
     result = client.submit('demo-1', 'explain', {'turbine_id': 10}) if os.environ['OP']=='submit' else client.status('demo-1')
 except HTTPError as e:
@@ -46,7 +46,7 @@ print(json.dumps(result))
     "PHP": ["php", "-r", """
 require 'MiraConnect.php';
 $url = getenv('URL');
-$client = new MiraConnect($url.'/submit', getenv('STATUS_URL'), getenv('TOKEN'));
+$client = new MiraConnect($url.'/hub.submit.json', getenv('STATUS_URL'), getenv('TOKEN'));
 try {
     $result = getenv('OP') === 'submit' ? $client->submit('demo-1', 'explain', ['turbine_id'=>10]) : $client->status('demo-1');
 } catch (RuntimeException $e) { $result = $e->getCode(); }
@@ -55,7 +55,7 @@ echo json_encode($result);
     "Node": ["node", "--input-type=module", "-e", """
 import {MiraConnect} from './mira-connect.mjs';
 const url = process.env.URL;
-const client = new MiraConnect(url+'/submit', process.env.STATUS_URL, process.env.TOKEN);
+const client = new MiraConnect(url+'/hub.submit.json', process.env.STATUS_URL, process.env.TOKEN);
 try {
     const result = process.env.OP === 'submit' ? await client.submit('demo-1','explain',{turbine_id:10}) : await client.status('demo-1');
     console.log(JSON.stringify(result));
@@ -65,7 +65,7 @@ try {
 
 server = ThreadingHTTPServer(("127.0.0.1", 0), HubFixture)
 threading.Thread(target=server.serve_forever, daemon=True).start()
-url = f"http://127.0.0.1:{server.server_port}/hub"
+url = f"http://127.0.0.1:{server.server_port}"
 cases = [
     ("submit", 202, queued), ("submit", 200, done), ("status", 200, done),
     ("submit", 409, {"error": "request_id_conflict"}),
@@ -76,13 +76,13 @@ try:
         for op, code, data in cases:
             seen.clear()
             server.reply = code, data
-            env = dict(os.environ, URL=url, STATUS_URL=url+"/status/{id}", TOKEN=token, OP=op, PYTHONDONTWRITEBYTECODE="1")
+            env = dict(os.environ, URL=url, STATUS_URL=url+"/hub.status.{id}.json", TOKEN=token, OP=op, PYTHONDONTWRITEBYTECODE="1")
             output = subprocess.check_output(command, env=env, timeout=35)
             assert json.loads(output) == (data if code < 400 else code)
-            expected = ("POST", "/hub/submit", True, payload) if op == "submit" else ("GET", "/hub/status/demo-1", True, None)
+            expected = ("POST", "/hub.submit.json", True, payload) if op == "submit" else ("GET", "/hub.status.demo-1.json", True, None)
             assert seen == [expected]
         seen.clear()
-        env["STATUS_URL"] = f"http://localhost:{server.server_port}/hub/status/{{id}}"
+        env["STATUS_URL"] = f"http://localhost:{server.server_port}/hub.status.{{id}}.json"
         mismatch = subprocess.run(command, env=env, capture_output=True, timeout=10)
         assert mismatch.returncode and b"same hub origin" in mismatch.stderr and not seen
         print(f"{name}: different hub rejected before sending a request")
