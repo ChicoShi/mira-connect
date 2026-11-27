@@ -61,4 +61,4 @@ JS
 
 ## Local test
 
-Run `python3 test_contract.py` with all three runtimes installed. It verifies submission and status against a loopback server. The local fixture exercises both encodings. An authenticated run of these clients against the live hub is pending.
+Run `python3 test_contract.py` with all three runtimes installed. It verifies submission and status against a loopback server. The local fixture exercises both encodings. On 27 November 2026, the hub maintainer tested the Python client in form mode on codegeex.dev. It submitted a job and retrieved its completed result after a worker called free/done. PHP and Node have local fixture coverage.
