@@ -1,18 +1,16 @@
 # mira-connect
 
-Submit an agent job and read its status from a trusted server application. Copy the client for Python 3, PHP 8.1+ (HTTPS streams), or Node.js 20+. Each uses its runtime’s HTTP client.
+Submit a job and fetch its status from server-side Python 3, PHP 8.1+ with HTTPS streams, or Node.js 20+. Copy the client file for your language.
 
-Construct `MiraConnect(submit_url, status_template, token)` with trusted, configured HTTPS URLs. The status template contains `{id}`. Supply the complete generated `UID-APIKEY` from server-side secret storage. The deployed sink routes are pending confirmation.
+Set these environment variables on your server:
 
-Call `submit(id, action, args)` to POST a JSON object with `request_id`, `action`, and `args`. Supply a dictionary/object for arguments (associative array in PHP). Call `status(id)` to GET the result. Both calls return decoded JSON. Await both calls in JavaScript.
+| Variable | Value |
+| --- | --- |
+| `MIRA_SUBMIT_URL` | HTTPS endpoint for submitting jobs |
+| `MIRA_STATUS_URL` | HTTPS status URL containing the placeholder `{id}` |
+| `MIRA_TOKEN` | Your generated `UID-APIKEY`. The client sends it in the Bearer header. |
 
-Use a unique ID of letters, digits, underscores or hyphens for each job. Retry a timed-out submission with its original ID and payload. The proposed sink contract returns the original job for a duplicate and HTTP 409 for changed input. Credit accounting belongs to the sink.
-
-Run `python3 test_contract.py` here with all three runtimes installed. It checks the two requests per language using an ephemeral credential and loopback HTTP.
-
-## First request
-
-From the directory containing your client file, run one example below. Configure three environment variables in your server process first. Set `MIRA_SUBMIT_URL` to the submit endpoint, `MIRA_STATUS_URL` to the status URL template containing `{id}`, and `MIRA_TOKEN` to your generated token. Use a fresh request ID for each new question. All three examples submit the same demo job and print its current status.
+Run one example from the client file’s directory. Use a fresh request ID for each new job. To retry a submission, reuse its ID, action and arguments. IDs accept letters, digits, underscores and hyphens. Status returns the current JSON response.
 
 ### Python
 
@@ -52,3 +50,7 @@ await client.submit('demo-1', 'explain', { turbine_id: 10 });
 console.log(await client.status('demo-1'));
 JS
 ```
+
+## Local test
+
+Run `python3 test_contract.py` with all three runtimes installed. It verifies submission and status against a loopback server. Live hub routes are pending confirmation.
