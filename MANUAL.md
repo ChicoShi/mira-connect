@@ -13,6 +13,14 @@ MiraConnect lets an application send a job to a worker and retrieve the answer l
 
 The browser talks to your application. The application and Sink each make outbound requests to the Hub. The Sink can run behind a firewall. Only the adapter needs to know how to call your model. A small rules engine can implement the same action when the application allows that choice.
 
+## Get your application API key
+
+For a Mogwai account, start at the [Mogwai sign-in page](https://mogwai.mira-gpt.org/login.form.html). Register a member account first if you need one. Confirm with the operator which Hub URL serves your application. When Mogwai is your Hub and its Hub module is enabled, sign in there and run `hub.change_token` as that member. If the method is unavailable, ask the operator where your application account is provisioned.
+
+Copy the **entire** value shown once, including its numeric user ID and hyphen, into your application server’s secret configuration as `MIRA_TOKEN`. Keep it out of browser code, chat, Git and logs. Run the method again only when you intend to rotate the key. That immediately invalidates the previous value for this account, so update every service that uses it.
+
+Each Hub verifies the key against its own account database. For Forewind jobs submitted to the CGX Hub on `codegeex.dev`, obtain the application key from CGX. A Sink running on Mogwai and pulling from CGX also needs a **CGX-issued worker credential** with Sink permission. Its machine name does not determine the key issuer.
+
 ## First round trip
 
 1. Ask the Hub operator for an application credential and the HTTPS base URL. If you run a worker, have the operator authorize a **separate** account with `hub.sink_add`. The account owner can generate its credential using `hub.change_token`. Rotating it invalidates its previous key.

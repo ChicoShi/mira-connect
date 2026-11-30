@@ -6,7 +6,7 @@ Submit a job and fetch its status from server-side Python 3, PHP 8.1+ with HTTPS
 
 For a first round trip, instructions for connecting your own AI, and the direct-chat design, see the [MiraConnect integration manual](MANUAL.md).
 
-Configure your hub’s URLs and your token on the application server.
+Before your first request, [get your application API key](MANUAL.md#get-your-application-api-key). The guide covers Mogwai sign-in, the member command `hub.change_token`, and which Hub issues the key for Forewind. Configure your Hub URLs and token on the application server.
 
 | Variable | Value |
 | --- | --- |
