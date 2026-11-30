@@ -4,6 +4,8 @@
 
 Submit a job and fetch its status from server-side Python 3, PHP 8.1+ with HTTPS streams, or Node.js 20+. Copy [mira_connect.py](mira_connect.py), [MiraConnect.php](MiraConnect.php), or [mira-connect.mjs](mira-connect.mjs) into your application.
 
+For a first round trip, instructions for connecting your own AI, and the direct-chat design, see the [MiraConnect integration manual](MANUAL.md).
+
 Configure your hub’s URLs and your token on the application server.
 
 | Variable | Value |
